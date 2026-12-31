@@ -1,0 +1,3101 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>QARA — Онлайн-запись</title>
+    <script>// Выбираем оформление до отрисовки страницы, чтобы не мигал светлый фон.
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
+let selectedTheme
+try {
+  selectedTheme = localStorage.getItem('qara-theme')
+} catch {}
+
+function applyTheme() {
+  const current = selectedTheme || (systemTheme.matches ? 'dark' : 'light')
+  document.documentElement.dataset.theme = current
+  const button = document.getElementById('theme')
+  if (!button) return
+  button.title = current === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'
+  button.setAttribute('aria-label', button.title)
+}
+applyTheme()
+systemTheme.addEventListener('change', applyTheme)
+document.addEventListener('DOMContentLoaded', () => {
+  applyTheme()
+  document.getElementById('theme').addEventListener('click', () => {
+    selectedTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+    try {
+      localStorage.setItem('qara-theme', selectedTheme)
+    } catch {}
+    applyTheme()
+  })
+})
+</script>
+    <style>* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #151e35;
+  --soft: #5f6d84;
+  --line: #dfe5ef;
+  --blue: #2856e8;
+  --pale: #f0f5ff;
+  --paper: #f7f9fc;
+  --white: #fff;
+  --active: var(--blue);
+  --frame: #cbd4e2;
+  --accent-bg: #dce7ff;
+  --icon: #53617a;
+  --danger: #ae3429;
+  --off: #e4e9f2;
+  font:
+    15px/1.45 'Segoe UI',
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #f3f5fa;
+  --soft: #a1aabd;
+  --line: #31353e;
+  --blue: #385fee;
+  --pale: #1c2947;
+  --paper: #111318;
+  --white: #1b1e25;
+  --active: #95b5ff;
+  --frame: #495164;
+  --accent-bg: #283f72;
+  --icon: #c3cada;
+  --danger: #ff9a90;
+  --off: #292f3c;
+}
+#theme {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+}
+#theme:hover {
+  color: var(--active);
+  box-shadow: 0 0 0 1px var(--frame);
+}
+#theme .sun,
+[data-theme='dark'] #theme .moon {
+  display: none;
+}
+[data-theme='dark'] #theme .sun {
+  display: block;
+}
+body,
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  font-weight: 600;
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #7ea6ff;
+  outline-offset: 3px;
+}
+svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.wrap {
+  max-width: 1080px;
+  width: 92%;
+  margin: auto;
+}
+header {
+  background: var(--white);
+  border-bottom: 1px solid var(--line);
+}
+.bar,
+nav,
+.logo,
+.meta,
+#steps,
+.total,
+#ticket h3,
+footer,
+.filters,
+.intro {
+  display: flex;
+  align-items: center;
+}
+.bar,
+.intro,
+.total,
+#ticket h3,
+footer {
+  justify-content: space-between;
+}
+.bar {
+  height: 78px;
+}
+.logo {
+  color: inherit;
+  font:
+    bold 26px/1 'Arial Black',
+    sans-serif;
+  letter-spacing: -1px;
+  gap: 11px;
+  text-decoration: none;
+}
+.logo small {
+  font:
+    600 11px/1.5 'Segoe UI',
+    sans-serif;
+  letter-spacing: 1.6px;
+  border-left: 1px solid var(--line);
+  padding-left: 13px;
+  margin-left: 2px;
+  color: var(--soft);
+}
+nav {
+  gap: 26px;
+  font-size: 14px;
+}
+nav span {
+  display: flex;
+}
+#admin b,
+#admin em {
+  font: inherit;
+}
+#admin {
+  padding: 10px 15px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+nav button:hover,
+.back:hover {
+  color: var(--active);
+}
+.intro {
+  margin: 38px 0 32px;
+  gap: 12px;
+}
+h1 {
+  font-size: clamp(34px, 3.7vw, 46px);
+  line-height: 1.12;
+  letter-spacing: -0.047em;
+  font-weight: 700;
+}
+.meta {
+  gap: 8px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.meta b {
+  width: 1px;
+  height: 14px;
+  background: var(--line);
+  margin: 0 8px;
+}
+.meta svg {
+  width: 17px;
+}
+#wizard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 46px;
+  align-items: start;
+}
+#steps {
+  justify-content: space-between;
+  gap: 14px;
+  scroll-margin-top: 14px;
+}
+#steps button {
+  color: var(--soft);
+  font-size: 14px;
+  white-space: nowrap;
+  gap: 8px;
+  font-weight: 500;
+}
+#steps button.on {
+  color: var(--active);
+  font-weight: 600;
+}
+#steps i,
+.radio {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--frame);
+  font:
+    600 13px 'Segoe UI',
+    sans-serif;
+  width: 29px;
+  height: 29px;
+}
+#steps .on i {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+}
+#steps b {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+h2 {
+  font-size: 25px;
+  line-height: 1.24;
+  letter-spacing: -0.035em;
+  margin: 29px 0 18px;
+  font-weight: 650;
+}
+.options,
+.staff {
+  display: grid;
+  gap: 11px;
+}
+.card {
+  width: 100%;
+  text-align: left;
+  gap: 17px;
+  padding: 16px 21px;
+  border-radius: 15px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  font-weight: 400;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.card:hover,
+.times button:hover,
+.dates button:enabled:hover {
+  border-color: #89a6ff;
+}
+.card[aria-pressed='true'] {
+  border-color: var(--active);
+  box-shadow: inset 0 0 0 0.5px var(--active);
+  background: var(--pale);
+}
+.symbol {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--icon);
+  flex: none;
+}
+.symbol svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.5;
+}
+[aria-pressed='true'] .symbol {
+  background: var(--accent-bg);
+  color: var(--active);
+}
+.radio {
+  width: 21px;
+  height: 21px;
+  background: var(--white);
+  flex: none;
+}
+[aria-pressed='true'] .radio {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+.radio svg {
+  width: 14px;
+  stroke-width: 2.7;
+}
+.copy {
+  flex: 1;
+}
+.copy strong,
+.cost {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.cost {
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.copy small {
+  display: block;
+  margin-top: 2px;
+  color: var(--soft);
+  font-size: 14px;
+}
+p,
+footer {
+  color: var(--soft);
+  font-size: 14px;
+}
+#ticket,
+dialog {
+  background: var(--white);
+  padding: 26px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  box-shadow: 0 5px 22px #25365c08;
+}
+h3 {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+  font-weight: 650;
+}
+#ticket h3 {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 20px;
+}
+#ticket h3 svg {
+  width: 22px;
+  height: 22px;
+  color: var(--active);
+}
+.detail {
+  color: var(--soft);
+  margin: 19px 0;
+  font-size: 15px;
+}
+.detail small {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.detail strong {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+.detail span {
+  float: right;
+  font-size: 14px;
+}
+.total {
+  border-top: 1px dashed var(--frame);
+  margin: 24px 0 18px;
+  padding-top: 18px;
+  font-weight: 600;
+}
+.total strong {
+  font-size: 25px;
+  letter-spacing: -0.8px;
+}
+.primary {
+  background: var(--blue);
+  color: #fff;
+  border-radius: 12px;
+  width: 100%;
+  height: 52px;
+  font-size: 16px;
+  gap: 15px;
+}
+.primary:hover {
+  background: #173fbe;
+}
+.primary:disabled {
+  background: var(--off);
+  color: var(--soft);
+}
+.back {
+  width: 100%;
+  margin-top: 15px;
+  font-size: 14px;
+}
+footer {
+  margin-top: 46px;
+  border-top: 1px solid var(--line);
+  padding: 20px 0;
+  font-size: 13px;
+}
+.dates,
+.times {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+.times {
+  grid-template-columns: repeat(6, 1fr);
+}
+.dates button,
+.times button {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 0;
+  background: var(--white);
+}
+.dates button {
+  flex-direction: column;
+  gap: 0;
+  font-size: 13px;
+  font-weight: 400;
+}
+.dates strong {
+  font-size: 18px;
+}
+.dates button:disabled {
+  opacity: 0.45;
+}
+.dates button[aria-pressed='true'],
+.times button[aria-pressed='true'] {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+#choose h3 {
+  font-size: 18px;
+  margin: 20px auto 14px;
+}
+input,
+select {
+  padding: 13px;
+  background: var(--white);
+  border-radius: 10px;
+  border: 1px solid var(--frame);
+  width: 100%;
+  font-weight: 400;
+}
+label {
+  font-weight: 600;
+  display: block;
+  margin-bottom: 18px;
+}
+label input {
+  margin-top: 6px;
+  font-size: 16px;
+}
+dialog {
+  width: min(92%, 440px);
+  color: var(--ink);
+  max-height: 90dvh;
+}
+dialog.wide {
+  width: min(94%, 710px);
+}
+dialog::backdrop {
+  background: #111a3290;
+}
+dialog h2 {
+  margin: 0 25px 24px 0;
+  font-size: 25px;
+}
+#close {
+  font-size: 26px;
+  position: absolute;
+  right: 14px;
+  top: 15px;
+  width: 36px;
+  height: 36px;
+}
+article {
+  padding: 17px;
+  background: var(--paper);
+  border-radius: 12px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+article p {
+  margin: 6px 0;
+}
+.danger,
+.finish,
+.filters button {
+  font-size: 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  margin-right: 6px;
+}
+.danger,
+#notice {
+  color: var(--danger);
+}
+#notice:empty {
+  margin: 0;
+}
+.filters {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.filters input,
+.filters select {
+  font-size: 14px;
+  width: auto;
+  padding: 8px;
+}
+#error {
+  position: fixed;
+  z-index: 2;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 15px;
+  border-radius: 12px;
+  width: max-content;
+  max-width: 90%;
+}
+@media (max-width: 1050px) {
+  #wizard {
+    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+  #steps {
+    gap: 7px;
+  }
+  #steps button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .card {
+    padding: 15px;
+  }
+  #ticket {
+    padding: 21px;
+  }
+}
+@media (max-width: 890px) {
+  #wizard {
+    display: block;
+  }
+  .wrap {
+    max-width: 690px;
+  }
+  #ticket {
+    margin-top: 22px;
+  }
+  #ticket h3 {
+    padding-bottom: 10px;
+  }
+  .detail {
+    margin: 12px 0;
+  }
+  .total {
+    margin: 15px 0;
+    padding-top: 12px;
+  }
+  .logo small {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .bar {
+    height: 64px;
+  }
+  .logo {
+    font-size: 20px;
+    gap: 7px;
+  }
+  .logo img {
+    width: 29px;
+    height: 29px;
+  }
+  nav {
+    gap: 14px;
+    font-size: 13px;
+  }
+  nav button {
+    gap: 5px;
+  }
+  #admin {
+    padding: 9px;
+    font-size: 0;
+    gap: 0;
+  }
+  .intro {
+    margin: 24px 0;
+    flex-direction: column;
+    align-items: start;
+    gap: 10px;
+  }
+  h1 {
+    font-size: 32px;
+  }
+  .meta {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .meta b {
+    margin: 0 5px;
+  }
+  .meta svg {
+    width: 15px;
+  }
+  #steps button {
+    flex-direction: column;
+    font-size: 12px;
+  }
+  #steps b {
+    margin-bottom: 21px;
+  }
+  #steps i {
+    width: 26px;
+    height: 26px;
+  }
+  h2 {
+    font-size: 22px;
+    margin: 23px 0 14px;
+  }
+  .options,
+  .staff {
+    gap: 9px;
+  }
+  .card {
+    padding: 13px 12px;
+    gap: 10px;
+    border-radius: 13px;
+  }
+  .copy {
+    line-height: 1.3;
+  }
+  .copy strong,
+  .cost {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .copy small {
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .cost {
+    margin-right: 0;
+  }
+  .radio {
+    width: 18px;
+    height: 18px;
+  }
+  .symbol {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .symbol svg {
+    width: 22px;
+  }
+  #ticket {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .receipt {
+    padding: 16px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    margin-top: 16px;
+    border-radius: 14px;
+  }
+  #wizard:has([aria-current='step']:not([data-step='3'])) .receipt {
+    display: none;
+  }
+  #ticket h3 {
+    font-size: 18px;
+  }
+  .detail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .detail:last-child {
+    margin-bottom: 0;
+  }
+  .detail small {
+    margin: 0;
+    white-space: nowrap;
+  }
+  .detail strong {
+    font-size: 13px;
+    text-align: right;
+  }
+  .detail span {
+    display: none;
+  }
+  .actions {
+    position: fixed;
+    z-index: 1;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--white);
+    border-top: 1px solid var(--line);
+    padding: 13px 4% calc(13px + env(safe-area-inset-bottom));
+  }
+  .total {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 12px;
+    color: var(--soft);
+    font-weight: 400;
+  }
+  .total strong {
+    display: block;
+    font-size: 20px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .actions .primary {
+    width: auto;
+    min-width: 56%;
+    height: 48px;
+    padding: 0 16px;
+    font-size: 15px;
+    gap: 8px;
+  }
+  .back {
+    display: none;
+  }
+  main {
+    padding-bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+  footer {
+    font-size: 0;
+    margin-top: 22px;
+    padding: 12px 0;
+    justify-content: center;
+  }
+  footer span {
+    font-size: 12px;
+  }
+  .dates {
+    gap: 4px;
+  }
+  .times {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .dates button {
+    font-size: 11px;
+    padding: 8px 0;
+  }
+  .dates strong {
+    font-size: 16px;
+  }
+  dialog {
+    padding: 18px;
+  }
+  #error {
+    bottom: 98px;
+  }
+}
+@media (max-width: 365px) {
+  nav {
+    gap: 7px;
+    font-size: 12px;
+  }
+  #mine span {
+    display: none;
+  }
+  .card {
+    gap: 7px;
+    padding: 12px 9px;
+  }
+  .copy strong,
+  .cost {
+    font-size: 14px;
+  }
+  .symbol {
+    width: 30px;
+    height: 32px;
+  }
+  .actions .primary {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .actions .primary svg {
+    display: none;
+  }
+  #steps button {
+    font-size: 11px;
+  }
+}
+</style>
+    <style>[hidden],
+body:not(.managing) #leaveDesk,
+body:not(.managing) #refreshDesk,
+.managing #mine,
+.managing #admin {
+  display: none;
+}
+.managing .bar,
+#desk {
+  max-width: 1430px;
+  width: 96%;
+}
+.managing .bar {
+  height: 70px;
+  padding: 0 14px;
+}
+.managing nav {
+  gap: 16px;
+}
+#leaveDesk {
+  border: 1px solid var(--line);
+  padding: 9px 14px;
+  border-radius: 10px;
+}
+#refreshDesk {
+  width: 32px;
+  height: 38px;
+}
+#desk:not([hidden]) {
+  display: grid;
+  grid-template-columns: 205px minmax(0, 1fr);
+  margin: auto;
+  min-height: calc(100vh - 71px);
+}
+.sidebar {
+  padding: 37px 20px 30px 6px;
+  border-right: 1px solid var(--line);
+}
+.eyebrow {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--soft);
+  font-weight: 650;
+  letter-spacing: 1.25px;
+  margin: 0 14px 18px;
+}
+.sidebar nav {
+  display: grid;
+  gap: 6px;
+}
+.sidebar button {
+  justify-content: start;
+  padding: 13px 14px;
+  color: var(--soft);
+  gap: 13px;
+  border-radius: 11px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.sidebar button:hover {
+  background: var(--white);
+}
+.sidebar button[aria-pressed='true'] {
+  background: var(--accent-bg);
+  color: var(--active);
+  font-weight: 650;
+}
+.deskInfo {
+  border-top: 1px solid var(--line);
+  margin-top: 35px;
+  padding: 22px 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.deskInfo svg {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+#desk small,
+.caption {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+.deskInfo small {
+  margin: 6px 0 0 26px;
+}
+.board {
+  min-width: 0;
+  padding: 29px 12px 50px 32px;
+}
+.boardTitle,
+.boxhead,
+.rank div,
+.itemActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.boardTitle {
+  margin-bottom: 24px;
+}
+.board h1 {
+  font-size: 34px;
+  letter-spacing: -1.2px;
+}
+.board h3 {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+.boardTitle p {
+  margin: 6px 0 0;
+}
+.boardTitle .primary {
+  width: auto;
+  padding: 0 18px;
+  height: 44px;
+  font-size: 14px;
+  gap: 7px;
+}
+.period {
+  display: flex;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 4px;
+}
+.period button {
+  color: var(--soft);
+  font-size: 14px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.period [aria-pressed='true'] {
+  color: var(--active);
+  background: var(--pale);
+}
+.metrics,
+.charts,
+.catalogGrid {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.charts {
+  grid-template-columns: minmax(0, 1.75fr) minmax(275px, 1fr);
+}
+.box {
+  min-width: 0;
+  padding: 21px 23px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  box-shadow: 0 2px 4px #2c405004;
+}
+.metric {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 21px 17px;
+}
+.metric strong {
+  display: block;
+  font-size: clamp(20px, 1.8vw, 28px);
+  letter-spacing: -0.04em;
+  font-weight: 650;
+  margin-top: 3px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.tile {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  background: var(--pale);
+  color: var(--active);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.tile svg {
+  width: 22px;
+  height: 22px;
+}
+.tile.people {
+  color: #8b64e7;
+  background: #956aff19;
+}
+.tile.avg {
+  color: #ca7d1b;
+  background: #fcad361e;
+}
+.tile.visits {
+  color: #12a086;
+  background: #13bf9718;
+}
+.graph {
+  display: flex;
+  flex-direction: column;
+}
+.plot {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  margin: 17px 0 6px;
+  color: var(--active);
+  min-height: 130px;
+  overflow: visible;
+}
+.plot .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+}
+.plot text {
+  fill: var(--soft);
+  font-size: 14px;
+  stroke: none;
+}
+.plot circle {
+  fill: var(--white);
+  stroke: var(--active);
+  stroke-width: 2.5;
+}
+.plot rect {
+  cursor: crosshair;
+}
+.rank {
+  margin-top: 18px;
+  font-size: 14px;
+}
+.rank span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rank progress {
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  display: block;
+  margin-top: 8px;
+  border: none;
+  background: var(--paper);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rank progress::-webkit-progress-bar {
+  background: var(--paper);
+}
+.rank progress::-webkit-progress-value {
+  background: var(--blue);
+  border-radius: 6px;
+}
+.rank:nth-child(3) progress::-webkit-progress-value {
+  background: #18b19b;
+}
+.rank:nth-child(4) progress::-webkit-progress-value {
+  background: #926ded;
+}
+.rank:nth-child(5) progress::-webkit-progress-value {
+  background: #eca34d;
+}
+.empty {
+  text-align: center;
+  color: var(--soft);
+  padding: 46px 15px;
+  font-size: 14px;
+}
+.link {
+  color: var(--active);
+  font-size: 14px;
+  gap: 3px;
+}
+.link svg,
+.itemActions svg {
+  width: 16px;
+}
+.visitList {
+  margin-top: 15px;
+}
+.vrow,
+.customer {
+  width: 100%;
+  display: grid;
+  text-align: left;
+  padding: 14px 0;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.vrow {
+  grid-template-columns: 1.12fr 1.4fr 1.55fr 0.95fr 0.86fr 104px 16px;
+}
+.vrow small {
+  margin-top: 2px;
+}
+.vrow b,
+.customer b {
+  font-weight: 600;
+}
+.headings {
+  border: 0;
+  font-size: 12px;
+  color: var(--soft);
+  padding: 2px 0 11px;
+}
+.vrow svg,
+.customer svg {
+  width: 15px;
+  color: var(--soft);
+}
+button.vrow:hover,
+.customer:hover {
+  background: var(--paper);
+}
+.badge {
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  border-radius: 30px;
+  padding: 5px 10px;
+}
+.booked {
+  background: var(--pale);
+  color: var(--active);
+}
+.done {
+  background: #10ac8418;
+  color: #067d63;
+}
+[data-theme='dark'] .done {
+  color: #6de5bf;
+}
+.cancelled {
+  background: var(--paper);
+  color: var(--soft);
+}
+.agenda {
+  margin-bottom: 18px;
+}
+.tools,
+.dateTools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tools {
+  margin: 17px 0;
+}
+.dateTools button,
+.dateTools input,
+.tools select,
+.find input {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  padding: 0 13px;
+  width: auto;
+  height: 42px;
+}
+.dateTools button {
+  padding: 0 11px;
+}
+.dateTools button:hover,
+.tools select:hover,
+.week button:hover,
+.itemActions button:hover {
+  color: var(--active);
+  border-color: var(--active);
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+  margin: 19px 0 12px;
+}
+.week button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 0;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--soft);
+  font-weight: 400;
+}
+.week b {
+  font-size: 21px;
+  color: var(--ink);
+}
+.week button[aria-pressed='true'],
+.dateTools button[aria-pressed='true'] {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+#desk .week button[aria-pressed='true'] :is(b, small) {
+  color: white;
+}
+.find {
+  position: relative;
+  width: min(100%, 300px);
+}
+.find input {
+  width: 100%;
+  padding-left: 39px;
+}
+.find svg {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  color: var(--soft);
+}
+.customer {
+  grid-template-columns: 46px 2fr 1fr 1fr 18px;
+}
+.boxhead + #matches {
+  margin-top: 18px;
+}
+.catalogGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 292px), 1fr));
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.item h3 {
+  margin: 17px 0 0;
+}
+.item p {
+  flex: 1;
+  margin: 6px 0 15px;
+}
+.itemActions {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.itemActions button {
+  font-size: 14px;
+  gap: 7px;
+}
+.itemActions button:last-child {
+  color: var(--soft);
+}
+.pair,
+#editor fieldset {
+  display: flex;
+  gap: 9px;
+}
+.pair label {
+  flex: 1;
+  min-width: 0;
+}
+#editor fieldset {
+  margin: 0 0 18px;
+  border: 0;
+  padding: 0;
+  justify-content: space-between;
+  gap: 4px;
+}
+#editor legend {
+  margin-bottom: 7px;
+  font-weight: 600;
+}
+#editor fieldset label {
+  margin: 0;
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+#editor fieldset input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+#editor fieldset span {
+  display: grid;
+  place-items: center;
+  height: 39px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 14px;
+}
+#editor fieldset :checked + span {
+  background: var(--blue);
+  color: white;
+}
+#editor fieldset :focus-visible + span {
+  outline: 2px solid var(--active);
+}
+#panel h2,
+.copy,
+.detail {
+  overflow-wrap: anywhere;
+}
+.copy small {
+  line-height: 1.3;
+}
+@media (max-width: 1180px) {
+  #desk:not([hidden]) {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+  .board {
+    padding: 24px 5px 38px 20px;
+  }
+  .metric {
+    padding: 16px 12px;
+    gap: 9px;
+  }
+  .metric .tile {
+    width: 35px;
+    height: 35px;
+    border-radius: 11px;
+  }
+  .metric .tile svg {
+    width: 19px;
+  }
+  .sidebar {
+    padding-right: 12px;
+  }
+  .sidebar button {
+    gap: 7px;
+    padding: 12px 8px;
+  }
+  .metrics,
+  .charts {
+    gap: 10px;
+  }
+  .box:not(.metric) {
+    padding: 18px;
+  }
+  .vrow {
+    font-size: 13px;
+    grid-template-columns: 1.1fr 1.45fr 1.4fr 0.8fr 0.9fr 96px 12px;
+    gap: 6px;
+  }
+}
+@media (max-width: 1000px) {
+  #desk:not([hidden]) {
+    display: block;
+  }
+  .sidebar {
+    padding: 12px 0;
+    border: none;
+  }
+  .sidebar nav {
+    display: flex;
+    justify-content: space-around;
+  }
+  .sidebar button {
+    padding: 10px;
+  }
+  .board {
+    padding: 8px 0 35px;
+  }
+  .deskInfo,
+  .eyebrow {
+    display: none;
+  }
+  .managing .bar {
+    padding: 0;
+  }
+}
+@media (max-width: 800px) {
+  .charts {
+    grid-template-columns: 1fr;
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .vrow {
+    grid-template-columns: 1fr 1fr 105px 14px;
+    gap: 5px 12px;
+  }
+  .vrow span:nth-child(2) {
+    grid-column: 1;
+    grid-row: 1/3;
+  }
+  .vrow span:nth-child(4),
+  .vrow span:nth-child(5) {
+    display: none;
+  }
+  .vrow .badge {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  .vrow svg {
+    grid-column: 4;
+    grid-row: 1/3;
+  }
+  .headings {
+    display: none;
+  }
+  .customer {
+    grid-template-columns: 40px 2fr 1fr 16px;
+  }
+  .customer span:nth-child(3) {
+    display: none;
+  }
+  .customer i {
+    width: 35px;
+    height: 35px;
+  }
+}
+@media (max-width: 680px) {
+  body:not(.managing) .bar nav {
+    gap: 9px;
+  }
+  #admin {
+    font-size: 12px;
+    gap: 5px;
+    padding: 9px 8px;
+  }
+  #admin span,
+  #admin em,
+  #mine span {
+    display: none;
+  }
+  #mine {
+    font-size: 12px;
+  }
+  #desk,
+  .managing .bar {
+    width: 93%;
+  }
+  .managing .bar {
+    height: 61px;
+  }
+  #leaveDesk {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .managing nav {
+    gap: 7px;
+  }
+  .sidebar nav {
+    gap: 1px;
+    justify-content: space-between;
+  }
+  .sidebar button {
+    flex-direction: column;
+    font-size: 11px;
+    padding: 8px 4px;
+    gap: 5px;
+  }
+  .boardTitle {
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .board h1 {
+    font-size: 26px;
+  }
+  .boardTitle p {
+    font-size: 11px;
+  }
+  .boardTitle .primary {
+    font-size: 13px;
+    padding: 0 10px;
+    height: 38px;
+  }
+  .period button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .metric {
+    padding: 13px;
+    position: relative;
+  }
+  #desk .metric small {
+    font-size: 12px;
+  }
+  .metric strong {
+    font-size: 20px;
+  }
+  .metric .tile {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    position: absolute;
+    top: 9px;
+    right: 10px;
+  }
+  .metric .tile svg {
+    width: 15px;
+    height: 15px;
+  }
+  .board h3 {
+    font-size: 16px;
+  }
+  .box:not(.metric) {
+    padding: 15px;
+  }
+  .plot text {
+    font-size: 18px;
+  }
+  .boxhead {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .link {
+    font-size: 13px;
+  }
+  .vrow {
+    grid-template-columns: 1fr auto;
+    gap: 5px;
+    padding: 13px 0;
+  }
+  .vrow svg {
+    display: none;
+  }
+  .vrow span:nth-child(1) {
+    text-align: right;
+  }
+  .vrow .badge {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .vrow span:nth-child(3) {
+    color: var(--soft);
+  }
+  .visitList {
+    margin-top: 12px;
+  }
+  .dateTools,
+  .tools,
+  .week {
+    gap: 5px;
+  }
+  .dateTools button,
+  .dateTools input,
+  .tools select {
+    font-size: 13px;
+    padding: 0 7px;
+  }
+  .week b {
+    font-size: 17px;
+  }
+  .find {
+    width: 100%;
+  }
+  .tools select {
+    flex: 1;
+    min-width: 0;
+  }
+  .catalogGrid {
+    gap: 12px;
+  }
+  .dateTools button[data-all] {
+    flex: auto;
+  }
+  .copy small {
+    font-size: 12px;
+  }
+  .copy {
+    min-width: 0;
+  }
+}
+@media (max-width: 365px) {
+  body:not(.managing) .bar nav {
+    gap: 5px;
+  }
+  .logo img {
+    width: 23px;
+    height: 23px;
+  }
+  .logo {
+    font-size: 17px;
+    gap: 4px;
+  }
+  #theme {
+    width: 30px;
+  }
+  #admin {
+    padding: 8px 5px;
+  }
+  .metric .tile {
+    display: none;
+  }
+  .sidebar button {
+    font-size: 10px;
+  }
+  .boardTitle p {
+    max-width: 138px;
+  }
+  .period button {
+    padding: 6px;
+  }
+}
+.plot .guide path {
+  stroke: var(--active);
+  stroke-width: 1.2;
+  opacity: 0.75;
+}
+.plot .guide circle {
+  fill: var(--blue);
+  stroke: var(--white);
+  stroke-width: 3;
+}
+#chartTip {
+  position: fixed;
+  z-index: 8;
+  pointer-events: none;
+  width: 208px;
+  padding: 13px 15px;
+  background: #202737;
+  color: white;
+  border: 1px solid #434d62;
+  border-radius: 12px;
+  box-shadow: 0 6px 22px #10193535;
+  font-size: 13px;
+}
+#chartTip b {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 14px;
+}
+#chartTip div {
+  display: flex;
+  justify-content: space-between;
+  color: #c4cde0;
+  margin-top: 3px;
+}
+#chartTip strong {
+  color: #a8c4ff;
+}
+.tg-link {
+  display: block;
+  color: var(--active);
+  margin: 10px 0;
+  font-weight: 600;
+}
+[data-mini]:not([data-owner]) #admin,
+[data-mini] .logo small {
+  display: none;
+}
+[data-mini] .bar {
+  height: 58px;
+}
+[data-mini] .intro {
+  margin: 16px 0;
+}
+[data-mini] h1 {
+  font-size: 26px;
+}
+[data-mini] .actions {
+  padding-bottom: calc(12px + var(--tg-content-safe-area-inset-bottom, 0px));
+}
+[data-mini] #steps {
+  scroll-margin-top: 10px;
+}
+.modeBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.sourceSwitch {
+  display: inline-flex;
+  background: var(--white);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 4px;
+  gap: 3px;
+}
+.sourceSwitch button {
+  font-size: 14px;
+  color: var(--soft);
+  padding: 8px 15px;
+  border-radius: 8px;
+}
+.sourceSwitch [aria-pressed='true'] {
+  color: var(--active);
+  background: var(--pale);
+}
+.showing .sourceSwitch [aria-pressed='true'] {
+  background: var(--blue);
+  color: #fff;
+}
+.modeBar span {
+  color: var(--soft);
+  font-size: 13px;
+}
+@media (max-width: 680px) {
+  .modeBar {
+    margin-bottom: 14px;
+    gap: 6px;
+  }
+  .sourceSwitch {
+    width: 100%;
+  }
+  .sourceSwitch button {
+    flex: 1;
+    font-size: 13px;
+    padding: 7px 4px;
+  }
+  .modeBar span {
+    font-size: 11px;
+    text-align: center;
+    width: 100%;
+  }
+}
+</style>
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiI+CiAgPHJlY3Qgd2lkdGg9IjM2IiBoZWlnaHQ9IjM2IiByeD0iMTEiIGZpbGw9IiMyODU2ZTgiLz4KICA8cGF0aCBkPSJNMTIgOGg1TDkgMjhINHptOCAwaDVsLTggMjBoLTV6bTggMGg0bC04IDIwaC00eiIgZmlsbD0id2hpdGUiLz4KPC9zdmc+Cg==" />
+    
+  </head>
+  <body data-demo="true">
+    <header>
+      <div class="wrap bar">
+        <a class="logo" href="#" aria-label="QARA, главная"
+          ><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiI+CiAgPHJlY3Qgd2lkdGg9IjM2IiBoZWlnaHQ9IjM2IiByeD0iMTEiIGZpbGw9IiMyODU2ZTgiLz4KICA8cGF0aCBkPSJNMTIgOGg1TDkgMjhINHptOCAwaDVsLTggMjBoLTV6bTggMGg0bC04IDIwaC00eiIgZmlsbD0id2hpdGUiLz4KPC9zdmc+Cg==" alt="" width="36" height="36" />QARA<small>BARBERSHOP</small></a
+        >
+        <nav>
+          <button id="theme" type="button" aria-label="Сменить тему">
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.7 14.3A9 9 0 0 1 9.7 3.2a9 9 0 1 0 11 11.1Z" />
+            </svg>
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"
+              />
+            </svg>
+          </button>
+          <button id="refreshDesk" aria-label="Обновить данные" title="Обновить данные">
+            <span data-icon="refresh"></span>
+          </button>
+          <button id="leaveDesk"><span data-icon="logout"></span>К записи</button>
+          <button id="mine"><span data-icon="calendar"></span>Мои записи</button>
+          <button id="admin" aria-label="Кабинет мастера">
+            <span data-icon="user"></span><b>Кабинет<em> мастера</em></b>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap" id="booking">
+      <section class="intro">
+        <h1>Онлайн-запись</h1>
+        <div class="meta" id="meta"></div>
+      </section>
+      <form id="wizard">
+        <section class="content">
+          <div id="steps"></div>
+          <div id="choose"></div>
+        </section>
+        <aside id="ticket"></aside>
+      </form>
+      <footer>QARA Barbershop <span>Демо · Изменения сбросятся при обновлении</span></footer>
+    </main>
+    <main id="desk" hidden></main>
+    <dialog>
+      <button type="button" id="close" aria-label="Закрыть">×</button>
+      <section id="panel"></section>
+    </dialog>
+    <div role="alert" id="error" hidden></div>
+  <script type="module">// Начальные данные. После запуска цены и сотрудники меняются в кабинете. Время — в минутах от полуночи.
+const shop = {
+  city: 'Астана',
+  zone: 'Asia/Almaty', // Идентификатор IANA для Астаны
+  open: 10 * 60,
+  close: 21 * 60,
+  interval: 30,
+  days: 14,
+  services: [
+    {
+      id: 'cut',
+      info: 'Консультация, стрижка и укладка',
+      title: 'Мужская стрижка',
+      price: 5000,
+      minutes: 60,
+    },
+    {
+      id: 'beard',
+      info: 'Коррекция длины и контуров',
+      title: 'Оформление бороды',
+      price: 3000,
+      minutes: 30,
+    },
+    {
+      id: 'combo',
+      info: 'Стрижка, моделирование бороды и укладка',
+      title: 'Стрижка и борода',
+      price: 7000,
+      minutes: 90,
+    },
+    {
+      id: 'buzz',
+      info: 'Короткая стрижка и окантовка',
+      title: 'Стрижка машинкой',
+      price: 3500,
+      minutes: 30,
+    },
+  ],
+  staff: [
+    { id: 'amir', name: 'Амир', info: 'Классика и фейды', off: [1] },
+    { id: 'timur', name: 'Тимур', info: 'Борода и короткие стрижки', off: [2] },
+    { id: 'alihan', name: 'Алихан', info: 'Текстура и укладки', off: [3] },
+  ],
+}
+function clock(n) {
+  return [Math.floor(n / 60), n % 60].map((x) => String(x).padStart(2, '0')).join(':')
+}
+function money(n) {
+  return n.toLocaleString('ru-RU') + ' ₸'
+}
+function dayLabel(day) {
+  return new Date(day + 'T12:00Z').toLocaleDateString('ru-RU', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
+}
+
+class Problem extends Error {
+  constructor(message, status = 400) {
+    super(message)
+    this.status = status
+  }
+}
+
+const local = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: shop.zone,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+function calendar(now) {
+  const [day, time] = local.format(now).split(' ')
+  const first = Date.parse(day + 'T00:00:00Z')
+  const days = Array.from({ length: shop.days }, (_, i) =>
+    new Date(first + i * 86400000).toISOString().slice(0, 10),
+  )
+  return { days, minute: Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) }
+}
+
+function contacts(name, phone) {
+  name = typeof name === 'string' ? name.trim() : ''
+  phone = typeof phone === 'string' ? phone.replace(/[\s()+-]/g, '').replace(/^8/, '7') : ''
+  if (!/^[\p{L}][\p{L} ’'-]{0,49}$/u.test(name)) throw new Problem('Укажите имя буквами.')
+  if (!/^7\d{10}$/.test(phone)) throw new Problem('Введите телефон в формате +7 700 123 45 67.')
+  return { name, phone: '+' + phone }
+}
+
+function freeSlots(catalog, service, staff, visits, now) {
+  const item = catalog.services.find((s) => s.id === service)
+  const master = catalog.staff.find((s) => s.id === staff)
+  if (!item || !master || item.hidden || master.hidden)
+    throw new Problem('Выберите услугу и мастера.')
+  const { days, minute } = calendar(now)
+  return days.map((day) => {
+    const times = []
+    const weekday = new Date(day + 'T12:00Z').getUTCDay()
+    if (master.off.includes(weekday)) return { day, times }
+    const busy = visits.filter(
+      (v) => v.day === day && v.staff === staff && v.status !== 'cancelled',
+    )
+    for (let t = shop.open; t + item.minutes <= shop.close; t += shop.interval) {
+      if (day === days[0] && t <= minute) continue
+      // Сравниваем интервалы целиком. Следующий клиент может прийти ровно в момент окончания.
+      if (!busy.some((v) => t < v.start + v.minutes && t + item.minutes > v.start)) times.push(t)
+    }
+    return { day, times }
+  })
+}
+
+function defaultCatalog() {
+  return structuredClone({ services: shop.services, staff: shop.staff, revision: 0 })
+}
+function activeCatalog(data) {
+  return {
+    services: data.services.filter((s) => !s.hidden),
+    staff: data.staff.filter((s) => !s.hidden),
+    revision: data.revision,
+  }
+}
+
+// Одинаковые правила для сервера и автономного демо.
+function editCatalog(current, edit, visits, newId) {
+  const { kind, id, revision } = edit
+  if (revision !== current.revision)
+    throw new Problem('Каталог обновился. Нажмите «Обновить» и повторите.', 409)
+  if (!['services', 'staff'].includes(kind)) throw new Problem('Неизвестный раздел.')
+  const catalog = structuredClone(current)
+  const list = catalog[kind]
+  const row = id ? list.find((item) => item.id === id) : { id: newId }
+  if (!row) throw new Problem('Элемент не найден.')
+  function field(value, max, optional = false) {
+    const text = typeof value === 'string' ? value.trim() : ''
+    if ((!optional && !text) || text.length > max || /[<>\u0000-\u001f]/.test(text))
+      throw new Problem('Проверьте текст полей и длину названия.')
+    return text
+  }
+  if (typeof edit.hidden === 'boolean' && id) {
+    row.hidden = edit.hidden
+  } else {
+    row.info = field(edit.info, 100, true)
+    if (kind === 'staff') {
+      row.name = field(edit.name, 35)
+      if (
+        !Array.isArray(edit.off) ||
+        !edit.off.every((n) => Number.isInteger(n) && n >= 0 && n < 7) ||
+        new Set(edit.off).size >= 7
+      )
+        throw new Problem('Нужен хотя бы один рабочий день.')
+      row.off = [...new Set(edit.off)]
+    } else {
+      row.title = field(edit.title, 55)
+      if (
+        !Number.isInteger(edit.price) ||
+        edit.price < 0 ||
+        edit.price > 9999999 ||
+        !Number.isInteger(edit.minutes) ||
+        edit.minutes < 5 ||
+        edit.minutes > shop.close - shop.open
+      )
+        throw new Problem('Проверьте цену и длительность услуги.')
+      row.price = edit.price
+      row.minutes = edit.minutes
+    }
+  }
+  if (
+    kind === 'staff' &&
+    visits.some(
+      (v) =>
+        v.staff === id &&
+        v.status === 'booked' &&
+        (row.hidden || row.off.includes(new Date(v.day + 'T12:00Z').getUTCDay())),
+    )
+  )
+    throw new Problem('У мастера есть записи на эти дни. Сначала обработайте их в календаре.')
+  if (!id) list.push(row)
+  if (!list.some((s) => !s.hidden)) throw new Problem('Оставьте хотя бы один активный вариант.')
+  const key = kind === 'services' ? 'title' : 'name'
+  if (
+    !row.hidden &&
+    list.some((s) => s !== row && !s.hidden && s[key].toLowerCase() === row[key].toLowerCase())
+  )
+    throw new Problem('Такое название уже есть. Выберите другое.')
+  catalog.revision++
+  return catalog
+}
+
+// Автономное демо и режим показа в кабинете. Все данные принадлежат одному экземпляру в памяти.
+
+
+function makePreview(now = () => new Date()) {
+  let items = defaultCatalog()
+  let counter = 0
+  const records = []
+  const names = [
+    'Ильяс',
+    'Бекзат',
+    'Артём',
+    'Санжар',
+    'Мирас',
+    'Данияр',
+    'Никита',
+    'Олжас',
+    'Алишер',
+    'Айдар',
+    'Марат',
+    'Руслан',
+    'Сергей',
+    'Аян',
+    'Эмиль',
+    'Темирлан',
+    'Али',
+    'Айбек',
+    'Ермек',
+    'Дамир',
+    'Тимофей',
+    'Ислам',
+    'Ринат',
+    'Диас',
+    'Максим',
+    'Әли',
+    'Саян',
+    'Бауыржан',
+    'Роман',
+    'Маратбек',
+    'Арсен',
+    'Нуржан',
+    'Азамат',
+    'Денис',
+    'Жанат',
+    'Кирилл',
+    'Тимур',
+    'Мади',
+  ]
+  const localDay = calendar(now())
+  function add(service, staff, day, start, details, status, sample = false) {
+    const item = items.services.find((s) => s.id === service)
+    const person = items.staff.find((s) => s.id === staff)
+    const row = {
+      id: String(++counter),
+      staff,
+      service,
+      day,
+      start,
+      name: details.name,
+      phone: details.phone,
+      price: item.price,
+      minutes: item.minutes,
+      title: item.title,
+      master: person.name,
+      status,
+      sample,
+      channel: sample ? 'Пример' : 'Демо',
+    }
+    records.push(row)
+    return row
+  }
+  // Детерминированная история для графика и списка клиентов.
+  for (let k = 29; k >= 0; k--) {
+    const date = new Date(Date.parse(localDay.days[0] + 'T12:00Z') - k * 86400000)
+    const day = date.toISOString().slice(0, 10)
+    const staff = items.staff.filter((s) => !s.off.includes(date.getUTCDay()))
+    const weekday = date.getUTCDay()
+    const base = [7, 3, 4, 5, 5, 7, 9][weekday]
+    const count = base + ((k * k + 3 * k + weekday) % 5)
+    for (let i = 0; i < count; i++) {
+      const start = 600 + 90 * Math.floor(i / staff.length)
+      if (!k && start + 90 > localDay.minute) break
+      const client = (k * 7 + i) % names.length
+      add(
+        ['cut', 'combo', 'beard', 'cut', 'buzz', 'cut', 'combo', 'beard', 'cut'][
+          (k * 5 + i + weekday) % 9
+        ],
+        staff[(i + k) % staff.length].id,
+        day,
+        start,
+        person(client),
+        (k + i) % 13 === 5 ? 'cancelled' : 'done',
+        true,
+      )
+    }
+  }
+  function person(index) {
+    return { name: names[index], phone: '+700000000' + String(index).padStart(2, '0') }
+  }
+
+  // Новые записи занимают только доступные интервалы текущей недели.
+  for (let dayIndex = 0; dayIndex < 6; dayIndex++) {
+    for (let i = 0; i < [5, 6, 4, 3, 2, 2][dayIndex]; i++) {
+      const staff = items.staff[(i + dayIndex) % items.staff.length].id
+      const service = items.services[(i + dayIndex) % items.services.length].id
+      const date = freeSlots(items, service, staff, records, now())[dayIndex]
+      const start = date.times.find((t) => t >= 660 + i * 90)
+      if (start === undefined) continue
+      add(
+        service,
+        staff,
+        date.day,
+        start,
+        person(dayIndex * 5 + i),
+        i === 3 && dayIndex === 1 ? 'cancelled' : 'booked',
+        true,
+      )
+    }
+  }
+
+  return function demoApi(route, data = {}) {
+    const time = now()
+    const { days, minute } = calendar(time)
+    const future = (v) => v.day > days[0] || (v.day === days[0] && v.start > minute)
+    const sorted = () =>
+      records.slice().sort((a, b) => a.day.localeCompare(b.day) || a.start - b.start)
+    if (route === 'catalog') return activeCatalog(items)
+    if (route.startsWith('slots?')) {
+      const p = new URLSearchParams(route.split('?')[1])
+      return freeSlots(items, p.get('service'), p.get('staff'), records, time)
+    }
+    if (route === 'book') {
+      const { service, staff, day, start } = data
+      const fields = contacts(data.name, data.phone)
+      if (
+        !freeSlots(items, service, staff, records, time).some(
+          (d) => d.day === day && d.times.includes(start),
+        )
+      )
+        throw new Problem('Выберите другое время.', 409)
+      return add(service, staff, day, start, fields, 'booked')
+    }
+    if (route === 'mine')
+      return sorted().filter((v) => !v.sample && v.status === 'booked' && future(v))
+    if (!['admin', 'cancel'].includes(route)) throw new Problem('Неизвестное действие в демо.')
+    if (data.edit) items = editCatalog(items, data.edit, records, 'item-' + ++counter)
+    if (data.id) {
+      const row = records.find((v) => v.id === data.id)
+      if (!row || row.status !== 'booked') throw new Problem('Запись уже обработана.')
+      if (data.status === 'done' && future(row)) throw new Problem('Визит ещё не начался.')
+      row.status = data.status || 'cancelled'
+    }
+    return { catalog: items, visits: sorted(), days, minute }
+  }
+}
+
+
+
+// Отдельный источник данных на каждый показ. Код владельца никогда не попадает в демо.
+// Сначала получаем данные для нового режима, затем переключаем все действия кабинета.
+function createDeskSource(api, offline) {
+  let preview = null
+  return {
+    get isDemo() {
+      return offline || preview !== null
+    },
+    async load(code, action = {}, destination) {
+      if (destination === 'demo' && !offline) {
+        const next = makePreview()
+        const data = next('admin')
+        preview = next
+        return data
+      }
+      if (destination === 'live' && !offline) {
+        const data = await api('admin', { code })
+        preview = null
+        return data
+      }
+      if (preview) return preview('admin', action)
+      return api('admin', { code, ...action })
+    },
+    clear() {
+      preview = null
+    },
+  }
+}
+
+function modeBar(offline, demo) {
+  if (offline) return ''
+  return `<section class="modeBar ${demo ? 'showing' : ''}">
+    <div class="sourceSwitch" role="group" aria-label="Данные кабинета">
+      <button data-mode="live" aria-pressed="${!demo}">Реальные данные</button>
+      <button data-mode="demo" aria-pressed="${demo}">Демо</button>
+    </div>
+    ${demo ? '<span role="status">Вымышленные клиенты · Без отправки уведомлений</span>' : ''}
+  </section>`
+}
+
+
+
+function plot(days, done) {
+  const period = days.length
+  const values = days.map((d) => done.filter((v) => v.day === d).reduce((n, v) => n + v.price, 0))
+  const scale = Math.max(4000, Math.ceil(Math.max(...values) / 4000) * 4000)
+  const pts = values.map((v, i) => [52 + (i * 530) / (values.length - 1), 184 - (v / scale) * 166])
+  const line = pts
+    .map(([x, y], i) => {
+      if (!i) return 'M' + x + ' ' + y
+      const [px, py] = pts[i - 1],
+        mid = (px + x) / 2
+      return 'C' + mid + ' ' + py + ' ' + mid + ' ' + y + ' ' + x + ' ' + y
+    })
+    .join(' ')
+  const ticks = [0, 1, 2, 3, 4]
+    .map(
+      (i) => `<text x="0" y="${189 - i * 41.5}">${i ? (scale * i) / 4000 + 'к' : '0'}</text>
+    <path class="grid" d="M52 ${184 - i * 41.5}h530"/>`,
+    )
+    .join('')
+  return `<section class="box graph"><div class="boxhead"><h3>Выручка по дням</h3><small>Тенге · ₸</small></div>
+    <svg class="plot" viewBox="0 0 606 220" role="img" aria-label="Выручка по завершённым визитам">
+      <defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#467afa" stop-opacity=".29"/>
+        <stop offset="1" stop-color="#467afa" stop-opacity=".01"/></linearGradient></defs>
+      ${ticks}<path d="${line} L582 184 H52 Z" fill="url(#area)" stroke="none"/>
+      <path d="${line}" stroke-width="3" stroke="currentColor"/>
+      ${pts
+        .map(
+          ([x, y], i) => `
+        ${period === 7 || i === 29 || (i % 5 === 0 && i < 25) ? '<text text-anchor="middle" x="' + x + '" y="211">' + days[i].slice(8) + '.' + days[i].slice(5, 7) + '</text>' : ''}
+        <circle cx="${x}" cy="${y}" r="${period === 7 ? 4.6 : 2.5}"/>
+        <rect data-point="${i}" data-day="${dayLabel(days[i])} ${days[i].slice(0, 4)}" data-value="${money(values[i])}" data-count="${done.filter((v) => v.day === days[i]).length}" x="${x - 265 / (period - 1)}" width="${530 / (period - 1)}" height="193" fill="transparent" stroke="none"/>
+      `,
+        )
+        .join('')}
+      <g class="guide" visibility="hidden" pointer-events="none"><path d="M0 7V184"/><circle r="6"/></g>
+    </svg>
+    <div id="chartTip" role="tooltip" hidden></div>
+    <div class="caption" id="chartLabel">${done.length ? 'По завершённым визитам' : 'Пока нет завершённых визитов'}</div>
+  </section>`
+}
+
+function bindChart(desk) {
+  const el = (selector) => desk.querySelector(selector)
+  function hidePoint() {
+    const tip = el('#chartTip')
+    if (!tip) return
+    tip.hidden = true
+    el('.guide').setAttribute('visibility', 'hidden')
+  }
+  function showPoint(e) {
+    const cell = e.target
+    if (cell.dataset.point == null) return hidePoint()
+    const tip = el('#chartTip')
+    const { day, value, count } = cell.dataset
+    const dot = cell.previousElementSibling
+    const guide = el('.guide')
+    guide.setAttribute('transform', 'translate(' + dot.getAttribute('cx') + ' 0)')
+    guide.querySelector('circle').setAttribute('cy', dot.getAttribute('cy'))
+    guide.setAttribute('visibility', 'visible')
+    tip.innerHTML = `<b>${day}</b><div>Выручка <strong>${value}</strong></div><div>Визиты <strong>${count}</strong></div>`
+    tip.hidden = false
+    const x = Math.min(
+      innerWidth - tip.offsetWidth - 8,
+      Math.max(8, e.clientX - tip.offsetWidth / 2),
+    )
+    const y = e.clientY - tip.offsetHeight - 18
+    tip.style.left = x + 'px'
+    tip.style.top = (y < 6 ? e.clientY + 18 : y) + 'px'
+  }
+  desk.onpointermove = desk.onpointerdown = showPoint
+  desk.onpointerout = (e) => {
+    if (e.pointerType !== 'touch') hidePoint()
+  }
+  window.addEventListener('scroll', hidePoint)
+  window.addEventListener('resize', hidePoint)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hidePoint()
+  })
+}
+
+
+
+
+
+const menu = {
+  overview: ['Обзор', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+  calendar: ['Календарь', 'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2'],
+  clients: [
+    'Клиенты',
+    'M4 8a4 4 0 1 0 8 0 4 4 0 0 0-8 0M1 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6',
+  ],
+  staff: ['Мастера', 'M5 7h14a2 2 0 0 1 2 2v10H3V9a2 2 0 0 1 2-2zM9 7V4h6v3M3 12q9 4 18 0M12 12v3'],
+  services: ['Услуги', 'M3 4h9l10 10-8 8L3 11zM7 8h.2'],
+}
+const marks = {
+  income: 'M3 6h18v13H3zM3 10h18M7 15h3',
+  visits: menu.calendar[1],
+  people: menu.clients[1],
+  avg: 'M4 3v17h17M8 14l4-5 4 3 5-7',
+  next: 'm9 6 6 6-6 6',
+  prev: 'm15 6-6 6 6 6',
+  pen: 'm4 16 13-13 4 4-13 13-5 1zM14 6l4 4',
+  plus: 'M12 4v16M4 12h16',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
+}
+const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
+const weekdays = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
+const statuses = { booked: 'Запись', done: 'Завершено', cancelled: 'Отменено' }
+const plusDays = (day, n) =>
+  new Date(Date.parse(day + 'T12:00Z') + n * 86400000).toISOString().slice(0, 10)
+const shortDay = (day) => day.slice(8) + '.' + day.slice(5, 7)
+const dow = (day) => new Date(day + 'T12:00Z').getUTCDay()
+const sum = (rows) => rows.reduce((total, v) => total + v.price, 0)
+const empty = (text) => `<div class="empty">${text}</div>`
+const countPeople = (rows) => new Set(rows.map((v) => v.phone)).size
+const selected = (a, b) => (a === b ? 'selected' : '')
+const formatPhone = (p) => p.replace(/^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/, '+7 $1 $2 $3 $4')
+
+// Снимок состояния на момент отрисовки. Здесь нет запросов или записи в базу.
+function deskViews({
+  data,
+  tab,
+  day,
+  today,
+  period,
+  staffId,
+  status,
+  query,
+  allDays,
+  isDemo,
+  offline,
+  esc,
+  icon,
+}) {
+  const title = () => menu[tab][0]
+  const started = (v) => v.day < today || (v.day === today && v.start <= data.minute)
+  const badge = (v) => `<span class="badge ${v.status}">${statuses[v.status]}</span>`
+  const search = (rows) => {
+    const key = query.trim().toLowerCase()
+    const digits = key.replace(/\D/g, '')
+    return rows.filter(
+      (v) => v.name.toLowerCase().includes(key) || (digits && v.phone.includes(digits)),
+    )
+  }
+  const findBox =
+    () => `<div class="find">${svg(marks.search)}<input id="search" type="search" autocomplete="off"
+    aria-label="Имя или телефон" placeholder="Имя или телефон" value="${esc(query)}"></div>`
+
+  function metric(label, value, symbol) {
+    return `<section class="box metric"><span class="tile ${symbol}">${svg(marks[symbol])}</span>
+      <div><small>${label}</small><strong>${value}</strong></div></section>`
+  }
+  function overview() {
+    const days = Array.from({ length: period }, (_, i) => plusDays(today, i + 1 - period))
+    const done = data.visits.filter((v) => v.status === 'done' && days.includes(v.day))
+    const income = sum(done)
+    const rank = new Map()
+    for (const v of done) rank.set(v.title, (rank.get(v.title) || 0) + 1)
+    const next = data.visits.filter((v) => v.status === 'booked' && !started(v)).slice(0, 5)
+    return `<div class="metrics">
+      ${metric('Выручка', money(income), 'income')}
+      ${metric('Визиты', done.length, 'visits')}
+      ${metric('Клиенты', countPeople(done), 'people')}
+      ${metric('Средний чек', money(done.length ? Math.round(income / done.length) : 0), 'avg')}
+    </div>
+    <div class="charts">${plot(days, done)}
+      <section class="box popularity"><div class="boxhead"><h3>Популярные услуги</h3><small>Визиты</small></div>
+        ${
+          [...rank]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4)
+            .map(
+              ([label, count]) => `
+          <div class="rank"><div><span>${esc(label)}</span><b>${count}</b></div>
+          <progress aria-label="${esc(label)}" value="${count}" max="${done.length}"></progress></div>`,
+            )
+            .join('') || empty('Здесь появятся услуги после первых завершённых визитов.')
+        }
+      </section>
+    </div>
+    <section class="box"><div class="boxhead"><h3>Ближайшие записи</h3><button class="link" data-tab="calendar" data-first="${next[0]?.day || today}">Календарь ${svg(marks.next)}</button></div>
+      ${visitRows(next, 'Пока нет предстоящих записей. Создайте визит в форме клиента.')}</section>`
+  }
+
+  function visitRows(rows, message = 'По выбранным условиям записей нет.') {
+    if (!rows.length) return empty(message)
+    return `<div class="visitList"><div class="vrow headings"><span>Дата и время</span><span>Клиент</span><span>Услуга</span><span>Мастер</span><span>Стоимость</span><span>Статус</span></div>
+      ${rows
+        .map(
+          (v) => `<button class="vrow" data-visit="${v.id}">
+       <span>${v.day === today ? 'Сегодня' : shortDay(v.day)} · ${clock(v.start)}</span>
+       <span><b>${esc(v.name)}</b><small>${esc(formatPhone(v.phone))}</small></span>
+       <span>${esc(v.title)}</span><span>${esc(v.master)}</span><span>${money(v.price)}</span>
+       ${badge(v)}${svg(marks.next)}</button>`,
+        )
+        .join('')}</div>`
+  }
+  function filtered() {
+    return search(
+      data.visits.filter(
+        (v) =>
+          (allDays || v.day === day) &&
+          (!staffId || v.staff === staffId) &&
+          (!status || v.status === status),
+      ),
+    )
+  }
+  function calendarPage() {
+    const mon = plusDays(day, -((dow(day) + 6) % 7))
+    const week = Array.from({ length: 7 }, (_, i) => plusDays(mon, i))
+    return `<section class="box agenda"><div class="dateTools">
+        <button data-move="-7" aria-label="Предыдущая неделя">${svg(marks.prev)}</button>
+        <input type="date" id="deskDate" min="1900-01-01" max="9998-12-31" value="${day}" aria-label="Выбрать дату">
+        <button data-move="7" aria-label="Следующая неделя">${svg(marks.next)}</button>
+        <button data-date="${today}">Сегодня</button>
+        <button data-all aria-pressed="${allDays}">Все даты</button>
+      </div>
+      <div class="week">${week
+        .map((d) => {
+          const n = data.visits.filter(
+            (v) => v.day === d && v.status !== 'cancelled' && (!staffId || v.staff === staffId),
+          ).length
+          return `<button data-date="${d}" aria-pressed="${!allDays && day === d}">${weekdays[dow(d)]}<b>${d.slice(8)}</b><small>${n || '—'}</small></button>`
+        })
+        .join('')}</div>
+      <div class="caption">Под датами указано число визитов без отмен</div>
+      </section>
+      <section class="box"><div class="boxhead"><h3>${allDays ? 'Все записи' : dayLabel(day)}</h3></div>
+      <div class="tools">${findBox()}
+      <select aria-label="Мастер" id="deskStaff"><option value="">Все мастера</option>
+        ${data.catalog.staff.map((s) => `<option ${selected(staffId, s.id)} value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
+      <select aria-label="Статус" id="deskStatus"><option value="">Все статусы</option>
+        ${Object.entries(statuses)
+          .map(([k, s]) => `<option value="${k}" ${selected(status, k)}>${s}</option>`)
+          .join('')}</select>
+      </div><div id="matches">${visitRows(filtered())}</div></section>`
+  }
+
+  function clients() {
+    const people = new Map()
+    for (const v of data.visits) {
+      if (!people.has(v.phone)) people.set(v.phone, [])
+      people.get(v.phone).push(v)
+    }
+    return (
+      search([...people.values()].map((list) => list.at(-1)))
+        .map((v) => {
+          const history = people.get(v.phone)
+          const done = history.filter((x) => x.status === 'done')
+          return `<button class="customer" data-history="${v.phone}">
+        <i class="tile">${esc(v.name[0])}</i><span><b>${esc(v.name)}</b><small>${formatPhone(v.phone)}</small></span>
+        <span>Визитов · ${done.length}</span><span>${money(sum(done))}</span>${svg(marks.next)}
+      </button>`
+        })
+        .join('') || empty('Клиенты не найдены.')
+    )
+  }
+  function catalogPage() {
+    return `<div class="catalogGrid">${data.catalog[tab]
+      .map(
+        (row) => `
+      <section class="box item">
+        <div class="boxhead"><span class="tile">${tab === 'services' ? icon(row.id) : esc(row.name[0])}</span>
+        <span class="badge ${row.hidden ? 'cancelled' : 'done'}">${row.hidden ? 'В архиве' : 'Активно'}</span></div>
+        <h3>${esc(row.title ?? row.name)}</h3><p>${esc(row.info) || 'Без описания'}</p>
+        <b>${
+          tab === 'services'
+            ? money(row.price) + ' · ' + row.minutes + ' мин'
+            : 'Выходные · ' + (row.off.map((n) => weekdays[n]).join(', ') || 'нет')
+        }</b>
+        <div class="itemActions">
+          <button class="link" data-edit="${row.id}">${svg(marks.pen)} Изменить</button>
+          <button data-hide="${row.id}">${row.hidden ? 'Вернуть' : 'В архив'}</button>
+        </div>
+      </section>`,
+      )
+      .join('')}</div>`
+  }
+
+  function renderDesk() {
+    const add = tab === 'services' || tab === 'staff'
+    const pages = {
+      overview,
+      calendar: calendarPage,
+      services: catalogPage,
+      staff: catalogPage,
+      clients: () =>
+        `<section class="box"><div class="boxhead"><h3>История посещений</h3>${findBox()}</div><div id="matches">${clients()}</div></section>`,
+    }
+    return `<aside class="sidebar">
+      <div class="eyebrow">Управление</div>
+      <nav aria-label="Разделы кабинета">${Object.entries(menu)
+        .map(
+          ([k, [name, path]]) =>
+            `<button data-tab="${k}" aria-pressed="${tab === k}">${svg(path)}${name}</button>`,
+        )
+        .join('')}</nav>
+      <div class="deskInfo">${icon('pin')} QARA · Астана<small>${isDemo ? 'Тестовые данные' : 'Локальная база'}</small></div>
+      </aside>
+      <div class="board">
+        ${modeBar(offline, isDemo)}
+        <div class="boardTitle"><div><h1>${title()}</h1>
+          <p>${dayLabel(today)} · Время Астаны ${isDemo ? '· Демо' : ''}</p></div>
+          ${tab === 'overview' ? `<div class="period">${[7, 30].map((n) => `<button data-period="${n}" aria-pressed="${period === n}">${n} дней</button>`).join('')}</div>` : ''}
+          ${add ? `<button class="primary" data-edit="">${svg(marks.plus)} Добавить ${tab === 'staff' ? 'мастера' : 'услугу'}</button>` : ''}
+        </div>${pages[tab]()}
+      </div>`
+  }
+
+  function card(v) {
+    return `<article>${badge(v)}<p>${dayLabel(v.day)} ${v.day.slice(0, 4)} · ${clock(v.start)}–${clock(v.start + v.minutes)}</p>
+      <strong>${esc(v.title)} · ${money(v.price)}</strong><p>${esc(v.master)} · ${v.channel}</p>
+      ${
+        v.status === 'booked'
+          ? `
+        ${started(v) ? '<button class="finish" data-finish="' + v.id + '">Завершить</button>' : ''}
+        <button class="danger" data-remove="${v.id}">Отменить запись</button>`
+          : ''
+      }</article>`
+  }
+
+  return {
+    renderDesk,
+    card,
+    matches: () => (tab === 'clients' ? clients() : visitRows(filtered())),
+  }
+}
+
+
+function openEditor(id, { data, tab, modal, esc, sync }) {
+  const item = data.catalog[tab].find((s) => s.id === id) || {
+    name: '',
+    title: '',
+    info: '',
+    minutes: 60,
+    price: 3000,
+    off: [],
+  }
+  const isStaff = tab === 'staff'
+  modal(
+    (id ? 'Изменить ' : 'Добавить ') + (isStaff ? 'мастера' : 'услугу'),
+    `<form id="editor" autocomplete="off">
+      ${
+        isStaff
+          ? `<label>Имя мастера<input name="name" required maxlength="35" value="${esc(item.name)}"></label>
+        <fieldset><legend>Выходные дни</legend>${[1, 2, 3, 4, 5, 6, 0].map((i) => `<label><input type="checkbox" name="off" value="${i}" ${item.off.includes(i) ? 'checked' : ''}><span>${weekdays[i]}</span></label>`).join('')}</fieldset>`
+          : `<label>Название услуги<input name="title" maxlength="55" required value="${esc(item.title)}"></label>
+        <div class="pair"><label>Цена, ₸<input type="number" min="0" max="9999999" name="price" required value="${item.price}"></label>
+        <label>Время, мин<input type="number" min="5" max="660" required name="minutes" value="${item.minutes}"></label></div>`
+      }
+      <label>${isStaff ? 'Специализация' : 'Краткое описание'}<input name="info" maxlength="100" value="${esc(item.info)}"></label>
+      <button class="primary">Сохранить</button></form>`,
+  )
+  document.querySelector('#editor').onsubmit = (e) => {
+    e.preventDefault()
+    const form = new FormData(e.target)
+    const changes = isStaff
+      ? { name: form.get('name'), off: form.getAll('off').map(Number) }
+      : {
+          title: form.get('title'),
+          price: Number(form.get('price')),
+          minutes: Number(form.get('minutes')),
+        }
+    sync({
+      edit: { kind: tab, id, revision: data.catalog.revision, info: form.get('info'), ...changes },
+    })
+  }
+}
+
+
+
+
+
+
+
+function mountDesk({
+  api,
+  offline,
+  mini,
+  modal,
+  dialog,
+  resetCatalog,
+  warn,
+  escape: esc,
+  icon,
+}) {
+  const el = (s) => document.querySelector(s)
+  const desk = el('#desk')
+  let data,
+    code,
+    tab,
+    day,
+    today,
+    period = 7,
+    staffId = '',
+    status = '',
+    query = '',
+    allDays = false
+  let busy = false
+  const source = createDeskSource(api, offline)
+
+  function views() {
+    return deskViews({
+      data,
+      tab,
+      day,
+      today,
+      period,
+      staffId,
+      status,
+      query,
+      allDays,
+      isDemo: source.isDemo,
+      offline,
+      esc,
+      icon,
+    })
+  }
+  function draw() {
+    desk.innerHTML = views().renderDesk()
+  }
+  async function sync(action = {}, login = false, destination) {
+    if (busy) return
+    busy = true
+    const key = code
+    try {
+      const next = await source.load(code, action, destination)
+      if (key !== code || (login && !offline && !mini && !dialog.open)) return
+      data = next
+      today = data.days[0]
+      if (login || destination) {
+        tab = 'overview'
+        query = staffId = status = ''
+        day = today
+        allDays = false
+        document.body.classList.add('managing')
+        desk.hidden = false
+        el('#booking').hidden = true
+        window.scrollTo(0, 0)
+      }
+      if (dialog.open) dialog.close()
+      if (offline || !source.isDemo) resetCatalog(activeCatalog(data.catalog))
+      draw()
+    } catch (err) {
+      if (dialog.open && el('#notice')) el('#notice').textContent = err.message
+      else warn(err.message)
+    } finally {
+      busy = false
+    }
+  }
+
+  el('#admin').onclick = () => {
+    if (offline || mini) return sync({}, true)
+    modal(
+      'Кабинет мастера',
+      `<form id="login"><label>Код из окна запуска QARA
+      <input type="password" autocomplete="off" name="code" required></label>
+      <button class="primary">Войти</button></form>`,
+    )
+    el('#login input').focus()
+    el('#login').onsubmit = (e) => {
+      e.preventDefault()
+      code = el('#login input').value
+      sync({}, true)
+    }
+  }
+  el('#refreshDesk').onclick = () => sync()
+  el('#leaveDesk').onclick = () => {
+    if (busy) return
+    if (
+      !offline &&
+      source.isDemo &&
+      !confirm('Завершить показ и перейти к реальной форме записи? Изменения демо сбросятся.')
+    )
+      return
+    source.clear()
+    code = data = undefined
+    query = staffId = status = ''
+    desk.replaceChildren()
+    desk.hidden = true
+    document.body.classList.remove('managing')
+    el('#booking').hidden = false
+    window.scrollTo(0, 0)
+  }
+  el('.logo').onclick = (e) => {
+    if (!desk.hidden) {
+      e.preventDefault()
+      el('#leaveDesk').click()
+    }
+  }
+  el('#panel').addEventListener('click', (e) => {
+    const d = e.target.closest('button')?.dataset
+    if (!d || desk.hidden) return
+    if (d.remove && confirm('Отменить запись клиента?')) sync({ id: d.remove, status: 'cancelled' })
+    if (d.finish && confirm('Завершить визит?')) sync({ id: d.finish, status: 'done' })
+  })
+  desk.oninput = (e) => {
+    if (e.target.id !== 'search') return
+    query = e.target.value
+    el('#matches').innerHTML = views().matches()
+  }
+  desk.onchange = (e) => {
+    if (e.target.id === 'deskStaff') staffId = e.target.value
+    else if (e.target.id === 'deskStatus') status = e.target.value
+    else if (e.target.id === 'deskDate' && e.target.value && e.target.validity.valid) {
+      day = e.target.value
+      allDays = false
+    } else return
+    draw()
+  }
+  bindChart(desk)
+  desk.onclick = (e) => {
+    const d = e.target.closest('button')?.dataset
+    if (!d || busy) return
+    if (d.mode) {
+      if (offline || source.isDemo === (d.mode === 'demo')) return
+      if (d.mode === 'live' && !confirm('Вернуться к реальным данным? Изменения демо сбросятся.'))
+        return
+      return sync({}, false, d.mode)
+    }
+    if (d.tab) {
+      tab = d.tab
+      query = status = staffId = ''
+      allDays = false
+      day = d.first || today
+      window.scrollTo(0, 0)
+    }
+    if (d.period) period = Number(d.period)
+    if (d.date || d.move) {
+      day = d.date || plusDays(day, Number(d.move))
+      allDays = false
+    }
+    if ('all' in d) allDays = !allDays
+    if (d.visit || d.history) {
+      const rows = data.visits.filter((v) => v.id === d.visit || v.phone === d.history).reverse()
+      const person = rows[0]
+      if (!person) return
+      return modal(
+        esc(person.name),
+        `<p>${formatPhone(person.phone)} · Время Астаны</p>` + rows.map(views().card).join(''),
+      )
+    }
+    if ('edit' in d) return openEditor(d.edit, { data, tab, modal, esc, sync })
+    if (d.hide) {
+      const row = data.catalog[tab].find((item) => item.id === d.hide)
+      if (row.hidden || confirm('Скрыть из онлайн-записи? История останется в кабинете.'))
+        sync({
+          edit: { kind: tab, id: row.id, hidden: !row.hidden, revision: data.catalog.revision },
+        })
+      return
+    }
+    draw()
+  }
+}
+
+
+
+
+
+const mini = Boolean(document.body.dataset.mini)
+const tg = mini && window.Telegram?.WebApp
+if (tg) {
+  tg.ready()
+  tg.expand()
+  if (!selectedTheme) document.documentElement.dataset.theme = tg.colorScheme
+}
+const offline = Boolean(document.body.dataset.demo)
+const demoApi = offline ? makePreview() : null
+
+const $ = (selector) => document.querySelector(selector)
+const paths = {
+  refresh: '<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>',
+  logout: '<path d="M10 3H4v18h6m5-14 5 5-5 5M9 12h11"/>',
+  calendar:
+    '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15l3 3 5-5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="2.5"/>',
+  arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>',
+  check: '<path d="m5 12 5 5L20 7"/>',
+  cut: '<circle cx="5.5" cy="5.5" r="3.2"/><circle cx="5.5" cy="18.5" r="3.2"/><path d="m8 8 12.5 12.5Q21 18 18 15l-4-4m-6 5L20.5 3.5Q21 6 18 9l-1 1M12 12h.1"/>',
+  beard:
+    '<path d="M3 4v9c0 4 6 9 9 9s9-5 9-9V4l-3 6-4-2h-4l-4 2zM8 13l4-2 4 2-2 3h-4zM7 15l1 2m9-2-1 2m-4 1v1"/>',
+  combo:
+    '<g transform="rotate(-37 12 12)"><rect x="5" y="2" width="3.5" height="20" rx="1"/><path d="M8.5 4h3m-3 2h3m-3 2h3m-3 2h3m-3 2h3m-3 2h3m-3 2h3m-3 2h3M15 3h5v9l-3 3v6h-2zM17 14V4"/></g>',
+  buzz: '<g transform="rotate(35 12 12)"><path d="M6 3h12v3H6zm1 3v3l2 11q3 3 6 0l2-11V6M9 1v2m3-2v2m3-2v2M7 9h10m-5 3v3m-2 4h4"/></g>',
+}
+const icon = (name) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true">${Object.hasOwn(paths, name) ? paths[name] : paths.cut}</svg>`
+for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon)
+$('#meta').innerHTML =
+  `${icon('pin')} ${shop.city} <b></b> ${icon('clock')} Ежедневно, ${clock(shop.open)}–${clock(shop.close)}`
+const escape = (s) =>
+  String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+let timer
+function warn(text) {
+  $('#error').textContent = text
+  $('#error').hidden = false
+  clearTimeout(timer)
+  timer = setTimeout(() => ($('#error').hidden = true), 4500)
+}
+async function api(route, data) {
+  if (offline) return demoApi(route, data)
+  if (mini && route === 'admin') route = 'desk'
+  const headers = mini ? { 'x-qara-telegram': tg?.initData || '' } : {}
+  if (data) headers['Content-Type'] = 'application/json'
+  let res, value
+  try {
+    res = await fetch('/api/' + route, {
+      headers,
+      method: data ? 'POST' : 'GET',
+      body: JSON.stringify(data),
+      signal: AbortSignal.timeout(15000),
+    })
+    value = await res.json()
+  } catch {
+    if (route === 'book')
+      throw new Error('Не удалось получить подтверждение. Перед повтором проверьте «Мои записи».')
+    throw new Error('Сервер недоступен. Проверьте соединение и обновите страницу.')
+  }
+  if (!res.ok) throw Object.assign(new Error(value.error), { status: res.status })
+  return value
+}
+
+const labels = ['Услуга', 'Мастер', 'Дата и время', 'Контакты']
+const titles = ['Выберите услугу', 'Выберите мастера', 'Выберите дату и время', 'Ваши контакты']
+let catalog
+try {
+  catalog = await api('catalog')
+} catch (err) {
+  $('#wizard').textContent = mini
+    ? 'Откройте QARA через кнопку в Telegram. Если ссылка устарела, отправьте боту /start.'
+    : err.message
+  $('#mine').hidden = true
+  throw err
+}
+let step = 0,
+  service = catalog.services[0],
+  staff,
+  day,
+  start,
+  dates = [],
+  pending = false
+let name =
+    tg?.initDataUnsafe?.user?.first_name
+      ?.replace(/[^\p{L} ’'-]/gu, '')
+      .trim()
+      .slice(0, 50) || '',
+  phone = ''
+const price = () => money(service.price)
+const duration = () => service.minutes + ' мин'
+const radio = (selected) => `<i class="radio">${selected ? icon('check') : ''}</i>`
+function options() {
+  if (step === 0)
+    return (
+      '<div class="options">' +
+      catalog.services
+        .map(
+          (s) => `
+    <button type="button" data-service="${s.id}" class="card" aria-pressed="${s === service}">
+      <span class="symbol">${icon(s.id)}</span>
+      <span class="copy"><strong>${escape(s.title)}</strong><small>${s.minutes} мин${s.info ? ' · ' + escape(s.info) : ''}</small></span>
+      <span class="cost">${money(s.price)}</span>${radio(s === service)}
+    </button>`,
+        )
+        .join('') +
+      '</div>'
+    )
+  if (step === 1)
+    return (
+      '<div class="staff">' +
+      catalog.staff
+        .map(
+          (s) => `
+    <button type="button" data-staff="${s.id}" class="card" aria-pressed="${s === staff}">
+      <span class="symbol">${escape(s.name[0])}</span>
+      <span class="copy"><strong>${escape(s.name)}</strong><small>${escape(s.info)}</small></span>${radio(s === staff)}
+    </button>`,
+        )
+        .join('') +
+      '</div>'
+    )
+  if (step === 2) {
+    if (!day) return '<p>Все места заняты. Выберите другого мастера.</p>'
+    const times = dates.find((d) => d.day === day).times
+    return `<div class="dates">${dates
+      .map((d) => {
+        const [weekday, num, month] = dayLabel(d.day).replace(',', '').split(' ')
+        return `<button type="button" data-day="${d.day}" aria-pressed="${d.day === day}" ${d.times.length ? '' : 'disabled'}>
+        ${weekday}<strong>${num}</strong>${month.slice(0, 3)}</button>`
+      })
+      .join('')}</div>
+    <h3>Время по Астане</h3><div class="times">${times
+      .map(
+        (t) =>
+          `<button type="button" data-time="${t}" aria-pressed="${t === start}">${clock(t)}</button>`,
+      )
+      .join('')}</div>`
+  }
+  return `<label>Имя<input required autocomplete="off" name="name" maxlength="50" value="${escape(name)}" placeholder="Арман"></label>
+    <label>Телефон<input required autocomplete="off" type="tel" name="phone" maxlength="22" value="${escape(phone)}" placeholder="+7 700 000 00 00"></label>
+    <p>Это демонстрация. Используйте вымышленные данные. Телефон можно ввести с +7 или 8.</p>`
+}
+function render() {
+  $('#steps').innerHTML = labels
+    .map(
+      (s, i) => `
+    <button type="button" data-step="${i}" ${i >= step ? 'disabled' : ''} ${i === step ? 'aria-current="step"' : ''} class="${i <= step ? 'on' : ''}">
+      <i>${i < step ? icon('check') : i + 1}</i>${s}</button>`,
+    )
+    .join('<b></b>')
+  $('#choose').innerHTML = '<h2>' + titles[step] + '</h2>' + options()
+  const when = day ? dayLabel(day) + (start != null ? ' · ' + clock(start) : '') : ''
+  const blocked = (step === 1 && !staff) || (step === 2 && start == null)
+  $('#ticket').innerHTML = `
+    <div class="receipt">
+      <h3>Ваша запись ${icon('calendar')}</h3>
+      <div class="detail"><small>Услуга</small><strong>${escape(service.title)}</strong> <span>${duration()}</span></div>
+      <div class="detail"><small>Мастер</small>${staff ? '<strong>' + escape(staff.name) + '</strong>' : 'Не выбран'}</div>
+      <div class="detail"><small>Дата и время</small>${when ? '<strong>' + when + '</strong>' : 'Не выбраны'}</div>
+    </div>
+    <div class="actions">
+      <div class="total">Итого <strong>${price()}</strong></div>
+      <button class="primary" ${blocked || pending ? 'disabled' : ''}>${step === 3 ? 'Подтвердить запись' : 'Продолжить'} ${icon('arrow')}</button>
+      ${step ? '<button class="back" type="button" data-step="' + (step - 1) + '">Назад</button>' : ''}
+    </div>`
+}
+async function loadDates() {
+  dates = await api('slots?service=' + service.id + '&staff=' + staff.id)
+  if (!dates.find((d) => d.day === day && d.times.length))
+    day = dates.find((d) => d.times.length)?.day
+  if (!dates.find((d) => d.day === day)?.times.includes(start)) start = undefined
+}
+function showStep(i) {
+  step = i
+  render()
+  if ($('#steps').getBoundingClientRect().top < 0) $('#steps').scrollIntoView({ block: 'start' })
+}
+$('#wizard').onclick = (e) => {
+  const b = e.target.closest('button[type=button]')
+  if (!b || pending) return
+  const d = b.dataset
+  if (d.step != null) return showStep(Number(d.step))
+  if (d.service) service = catalog.services.find((s) => s.id === d.service)
+  if (d.staff) staff = catalog.staff.find((s) => s.id === d.staff)
+  if (d.day) day = d.day
+  if (d.service || d.staff) day = undefined
+  start = d.time == null ? undefined : Number(d.time)
+  render()
+}
+$('#wizard').oninput = (e) => {
+  if (e.target.name === 'name') name = e.target.value
+  if (e.target.name === 'phone') phone = e.target.value
+}
+$('#wizard').onsubmit = async (e) => {
+  e.preventDefault()
+  if (pending || $('#ticket .primary').disabled) return
+  pending = true
+  $('#ticket .primary').disabled = true
+  try {
+    if (step === 1) await loadDates()
+    if (step < 3) {
+      pending = false
+      return showStep(step + 1)
+    }
+    const visit = await api('book', {
+      revision: catalog.revision,
+      service: service.id,
+      staff: staff.id,
+      day,
+      start,
+      name,
+      phone,
+    })
+    tg?.HapticFeedback?.notificationOccurred('success')
+    name = phone = ''
+    staff = day = start = undefined
+    service = catalog.services[0]
+    pending = false
+    showStep(0)
+    modal(
+      offline ? 'Демо-запись создана' : 'Вы записаны!',
+      visitCard(visit) +
+        (visit.telegramUrl
+          ? '<a class="tg-link" target="_blank" rel="noopener noreferrer" href="' +
+            escape(visit.telegramUrl) +
+            '">Включить напоминания в Telegram ↗</a><p>Нажмите «Старт» в боте. Ссылка одноразовая, не пересылайте её.</p>'
+          : '') +
+        (offline
+          ? '<p>Загляните в кабинет мастера. В демо все изменения сбросятся при обновлении страницы.</p>'
+          : mini
+            ? '<p>Запись доступна в этом чате по команде /mine.</p>'
+            : '<p>Визит сохранён в разделе «Мои записи» в этом браузере.</p>') +
+        '<button class="primary" data-mine>Мои записи</button>',
+    )
+  } catch (err) {
+    if (err.status === 412) resetCatalog(await api('catalog'))
+    if (err.status === 409) {
+      start = undefined
+      await loadDates().catch(() => {
+        day = undefined
+      })
+      showStep(2)
+    }
+    warn(err.message)
+  } finally {
+    pending = false
+    render()
+  }
+}
+
+function resetCatalog(next) {
+  if (catalog.revision === next.revision) return
+  catalog = next
+  service = catalog.services.find((s) => s.id === service.id) ?? catalog.services[0]
+  staff = day = start = undefined
+  step = 0
+  render()
+}
+const dialog = $('dialog')
+function modal(title, html, wide = false) {
+  dialog.classList.toggle('wide', wide)
+  $('#panel').innerHTML = '<h2>' + title + '</h2>' + html + '<p id="notice" role="alert"></p>'
+  if (!dialog.open) dialog.showModal()
+}
+$('#close').onclick = () => dialog.close()
+dialog.onclose = () => {
+  $('#panel').replaceChildren()
+}
+function visitCard(v, buttons = '') {
+  return `<article><strong>${dayLabel(v.day)} · ${clock(v.start)}–${clock(v.start + v.minutes)}</strong>
+    <p>${escape(v.title)} · ${money(v.price)}<br>Мастер — ${escape(v.master)} · Астана</p>${buttons}</article>`
+}
+async function mine() {
+  const list = await api('mine')
+  modal(
+    'Мои записи',
+    (mini
+      ? '<p>Предстоящие визиты из Telegram</p>'
+      : '<p>Предстоящие визиты, оформленные в этом браузере.</p>') +
+      (list.length
+        ? list
+            .map((v) =>
+              visitCard(v, `<button class="danger" data-cancel="${v.id}">Отменить запись</button>`),
+            )
+            .join('')
+        : '<article>Пока нет записей</article>'),
+  )
+}
+$('#mine').onclick = () => mine().catch((e) => warn(e.message))
+
+$('#panel').onclick = async (e) => {
+  const d = e.target.closest('button')?.dataset
+  if (!d) return
+  try {
+    if (d.cancel && confirm('Отменить запись?')) {
+      await api('cancel', { id: d.cancel })
+      await mine()
+    }
+    if ('mine' in d) await mine()
+  } catch (err) {
+    if ($('#notice')) $('#notice').textContent = err.message
+  }
+}
+if (!mini || catalog.miniAdmin) {
+  if (mini) document.body.dataset.owner = 'true'
+  mountDesk({ api, offline, mini, modal, dialog, resetCatalog, warn, escape, icon })
+  if (mini && new URLSearchParams(location.search).has('desk')) $('#admin').click()
+}
+render()
+</script></body>
+</html>
